@@ -24,7 +24,10 @@ def scan(pairs):
             x = ps.analyse(prices, a, b)
         except Exception:
             x = None
-        res.append(x) if x else skipped.append(f"{a}/{b}")
+        if x:
+            res.append(x)
+        else:
+            skipped.append(f"{a}/{b}")
     if res:
         for x, q in zip(res, ps.fdr([x["p"] for x in res])):
             x["q"] = q

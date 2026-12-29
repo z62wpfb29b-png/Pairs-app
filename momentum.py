@@ -2,6 +2,7 @@
 import pandas as pd
 import streamlit as st
 import yfinance as yf
+import ui
 
 STOCKS = "AAPL, MSFT, NVDA, AMZN, JPM, XOM, JNJ, PG, KO, WMT, CAT, DIS, NKE, PFE, INTC"
 COST = 0.0015  # per switch in or out
@@ -30,33 +31,33 @@ def closes(tickers, period):
     return yf.download(list(tickers), period=period, auto_adjust=True, progress=False)["Close"]
 
 def show():
-    st.subheader("S&P 500 trend rule")
-    spy = closes(("SPY",), "20y")
-    m = month_ends(spy.squeeze("columns").dropna())
+    m = month_ends(closes(("SPY",), "20y").squeeze("columns").dropna())
     if len(m) < 30:
-        st.warning("Couldn't download enough data. Try again later.")
+        st.warning("S&P 500 data couldn't be downloaded. Press Refresh prices later.")
     else:
         up = m.iloc[-1] > m.iloc[-13]
-        st.metric("Current signal", "HOLD S&P 500" if up else "CASH",
-                  f"{m.iloc[-1] / m.iloc[-13] - 1:.1%} over 12 months")
-        st.caption(f"Based on month end {m.index[-1].date()}. Check once a month.")
+        ui.lead("Trend rule: hold the S&P 500" if up else "Trend rule: stay in cash")
+        ui.note(f"{m.iloc[-1] / m.iloc[-13] - 1:+.1%} over the 12 months to {m.index[-1]:%d %B %Y}. "
+                "Check once a month.")
         curves = trend_backtest(m)
-        st.line_chart(curves)
-        dd = (curves / curves.cummax().clip(lower=1) - 1).min()
-        st.table(pd.DataFrame({"Total return": (curves.iloc[-1] - 1).map("{:.0%}".format),
-                               "Worst fall (month ends)": dd.map("{:.0%}".format)}))
-        st.caption("In US dollars, using the SPY fund. Ignores tax and interest on cash.")
+        ui.lines(curves, "Growth of 1 dollar")
+        fall = (curves / curves.cummax().clip(lower=1) - 1).min()
+        for col, name in zip(st.columns(2), curves):
+            col.metric(name, f"{curves[name].iloc[-1] - 1:.0%}")
+            col.caption(f"Worst month-end fall {fall[name]:.0%}")
+        ui.note("In US dollars using the SPY fund. Ignores tax and interest on cash.")
 
-    st.subheader("Winners ranking")
-    text = st.text_area("US tickers, separated by commas", STOCKS)
+    ui.lead("Recent winners")
+    with st.expander("Edit the share list"):
+        text = st.text_area("US tickers, separated by commas", STOCKS)
     names = tuple(sorted({t.strip().upper() for t in text.split(",") if t.strip()}))
     if len(names) < 2:
-        st.write("Enter at least two tickers.")
+        ui.note("Enter at least two tickers.")
         return
     m = month_ends(closes(names, "2y").dropna(axis=1, how="all"))
     if len(m) < 13:
-        st.warning("Not enough data.")
+        st.warning("Not enough price data for this list.")
         return
-    r = ranking(m)
-    st.table(r.head(5).map("{:.1%}".format).rename("12-month return, skipping last month"))
-    st.caption("A ranking of your list, not a buy recommendation. It has not been backtested.")
+    top = ranking(m).head(5)
+    ui.rows([(n, "", "", f"{v:+.1%}", ui.GREEN if v > 0 else ui.RED) for n, v in top.items()])
+    ui.note("12-month return, skipping the latest month. Not backtested or a buy recommendation.")

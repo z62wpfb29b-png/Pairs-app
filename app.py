@@ -6,6 +6,7 @@ import yfinance as yf
 import pairs_scanner as ps
 import momentum
 import patterns
+import portfolio
 import ui
 
 st.set_page_config(page_title="Pairwise", layout="centered")
@@ -67,8 +68,8 @@ if res:
     head.markdown(f"<div class='sub'>Closing prices to {prices.index[-1]:%d %B %Y}</div>",
                   unsafe_allow_html=True)
 log = st.session_state.log
-t_sig, t_pos, t_hist, t_mom, t_pat, t_set = st.tabs(
-    ["Signals", "Positions", "History", "Momentum", "Patterns", "Settings"])
+t_sig, t_pos, t_hist, t_mom, t_pat, t_port, t_set = st.tabs(
+    ["Signals", "Positions", "History", "Momentum", "Patterns", "Portfolio", "Settings"])
 
 with t_sig:
     if not res:
@@ -165,6 +166,9 @@ with t_mom:
 
 with t_pat:
     patterns.show()
+
+with t_port:
+    portfolio.show()
 
 with t_set:
     st.text_area("Extra pairs, one per line, such as KO/PEP", key="extra")

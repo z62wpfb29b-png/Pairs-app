@@ -66,3 +66,11 @@ def lines(df, y_title, levels=()):
             strokeDash=[5, 4], color=GREY).encode(y="v:Q")
         chart = chart + rule
     st.altair_chart(chart.properties(height=280), use_container_width=True)
+
+def lines_many(df):
+    data = df.rename_axis("Date").reset_index().melt("Date", var_name="Series", value_name="v")
+    chart = alt.Chart(data).mark_line(strokeWidth=2).encode(
+        x=alt.X("Date:T", title=None), y=alt.Y("v:Q", title="Growth of 1 dollar"),
+        color=alt.Color("Series:N", scale=alt.Scale(range=[BLUE, GREEN, "#9AA6B8"]),
+                        legend=alt.Legend(orient="top", title=None)))
+    st.altair_chart(chart.properties(height=300), use_container_width=True)
